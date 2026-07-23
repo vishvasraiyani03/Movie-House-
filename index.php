@@ -17,6 +17,12 @@ if(isset($_GET['industry']) && !empty($_GET['industry']))
     $whereClauses[] = "industry = '$industry'";
 }
 
+if(isset($_GET['genre']) && !empty($_GET['genre']))
+{
+    $genre_filter = mysqli_real_escape_string($conn, $_GET['genre']);
+    $whereClauses[] = "genre = '$genre_filter'";
+}
+
 $sql = "SELECT * FROM movies";
 if(count($whereClauses) > 0) {
     $sql .= " WHERE " . implode(" AND ", $whereClauses);
@@ -25,6 +31,15 @@ $sql .= " ORDER BY id DESC";
 
 $result = mysqli_query($conn, $sql);
 ?>
+
+<style>
+    body {
+        background-image: linear-gradient(rgba(11, 12, 16, 0.85), rgba(11, 12, 16, 1)), url('https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=2070&auto=format&fit=crop');
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
+    }
+</style>
 
 <div class="row align-items-center mb-5">
     <div class="col-md-6 mb-3 mb-md-0">
@@ -38,9 +53,12 @@ $result = mysqli_query($conn, $sql);
                 <?php if(isset($_GET['industry'])): ?>
                 <input type="hidden" name="industry" value="<?php echo htmlspecialchars($_GET['industry']); ?>">
                 <?php endif; ?>
+                <?php if(isset($_GET['genre'])): ?>
+                <input type="hidden" name="genre" value="<?php echo htmlspecialchars($_GET['genre']); ?>">
+                <?php endif; ?>
                 <input type="text" name="search" class="form-control border-0" placeholder="Search by title or genre..." value="<?php echo isset($_GET['search']) ? htmlspecialchars($_GET['search']) : ''; ?>">
                 <button class="btn btn-primary px-4" type="submit">Search</button>
-                <?php if(isset($_GET['search']) || isset($_GET['industry'])): ?>
+                <?php if(isset($_GET['search']) || isset($_GET['industry']) || isset($_GET['genre'])): ?>
                 <a href="index.php" class="btn btn-secondary px-3">Reset</a>
                 <?php endif; ?>
             </div>
@@ -49,12 +67,45 @@ $result = mysqli_query($conn, $sql);
 </div>
 
 <div class="mb-4 d-flex flex-wrap gap-2">
-    <?php $current_industry = isset($_GET['industry']) ? $_GET['industry'] : ''; ?>
-    <a href="index.php<?php echo isset($_GET['search']) && $_GET['search'] != '' ? '?search='.urlencode($_GET['search']) : ''; ?>" class="btn btn-<?php echo $current_industry == '' ? 'primary' : 'outline-primary'; ?>">All Movies</a>
+    <?php 
+        $current_industry = isset($_GET['industry']) ? $_GET['industry'] : ''; 
+        $current_genre = isset($_GET['genre']) ? $_GET['genre'] : ''; 
+        
+        if (!function_exists('buildUrl')) {
+            function buildUrl($updateParams = []) {
+                $params = $_GET;
+                foreach($updateParams as $key => $value) {
+                    if($value === null) {
+                        unset($params[$key]);
+                    } else {
+                        $params[$key] = $value;
+                    }
+                }
+                return 'index.php' . (!empty($params) ? '?' . http_build_query($params) : '');
+            }
+        }
+    ?>
+    <a href="<?php echo buildUrl(['industry' => null]); ?>" class="btn btn-<?php echo $current_industry == '' ? 'primary' : 'outline-primary'; ?>">All Movies</a>
     
-    <a href="index.php?industry=Hollywood<?php echo isset($_GET['search']) && $_GET['search'] != '' ? '&search='.urlencode($_GET['search']) : ''; ?>" class="btn btn-<?php echo $current_industry == 'Hollywood' ? 'primary' : 'outline-primary'; ?>">Hollywood</a>
+    <a href="<?php echo buildUrl(['industry' => 'Hollywood']); ?>" class="btn btn-<?php echo $current_industry == 'Hollywood' ? 'danger' : 'outline-danger'; ?>">Hollywood</a>
     
-    <a href="index.php?industry=Bollywood<?php echo isset($_GET['search']) && $_GET['search'] != '' ? '&search='.urlencode($_GET['search']) : ''; ?>" class="btn btn-<?php echo $current_industry == 'Bollywood' ? 'primary' : 'outline-primary'; ?>">Bollywood</a>
+    <a href="<?php echo buildUrl(['industry' => 'Bollywood']); ?>" class="btn btn-<?php echo $current_industry == 'Bollywood' ? 'success' : 'outline-success'; ?>">Bollywood</a>
+
+    <div class="dropdown">
+        <button class="btn btn-<?php echo $current_genre != '' ? 'warning' : 'outline-warning'; ?> dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <?php echo $current_genre != '' ? htmlspecialchars($current_genre) : 'Genre'; ?>
+        </button>
+        <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="<?php echo buildUrl(['genre' => null]); ?>">All Genres</a></li>
+            <?php
+            $genres = ['Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Horror', 'Romance', 'Sci-Fi', 'Thriller', 'Animation'];
+            foreach($genres as $g) {
+                $active = ($current_genre == $g) ? ' active' : '';
+                echo '<li><a class="dropdown-item'.$active.'" href="'.buildUrl(['genre' => $g]).'">'.$g.'</a></li>';
+            }
+            ?>
+        </ul>
+    </div>
 </div>
 
 <div class="row">
@@ -85,7 +136,7 @@ if(mysqli_num_rows($result) > 0)
                     <span class="text-accent fw-bold" style="color: var(--accent-color);"><?php echo htmlspecialchars($row['release_year']); ?></span>
                 </div>
                 
-                <p class="card-text text-muted" style="font-size: 0.9rem;">
+                <p class="card-text text-white" style="font-size: 0.9rem;">
                     <?php echo htmlspecialchars(substr($row['description'], 0, 80)) . (strlen($row['description']) > 80 ? '...' : ''); ?>
                 </p>
                 

@@ -30,6 +30,7 @@ if(isset($_POST['submit_review'])) {
 }
 
 $reviews = mysqli_query($conn,"SELECT * FROM reviews WHERE movie_id='$id' ORDER BY id DESC");
+$reviews_count = $reviews ? mysqli_num_rows($reviews) : 0;
 ?>
 
 <div class="row mt-4 mb-5">
@@ -47,15 +48,36 @@ $reviews = mysqli_query($conn,"SELECT * FROM reviews WHERE movie_id='$id' ORDER 
         </div>
         
         <h5 class="text-light border-bottom border-secondary pb-2 mb-3">Synopsis</h5>
-        <p class="text-muted" style="line-height: 1.8; font-size: 1.1rem;">
+        <p class="text-white" style="line-height: 1.8; font-size: 1.1rem;">
             <?php echo nl2br(htmlspecialchars($movie['description'])); ?>
         </p>
 
-        <?php if(!empty($movie['movie_link'])): ?>
+        <?php if(!empty($movie['video_file'])): ?>
+            <div class="mt-4">
+                <h5 class="text-light mb-3">Watch Video</h5>
+                <video controls class="w-100 rounded shadow-sm border border-secondary" style="max-height: 450px; background: #000;">
+                    <source src="uploads/videos/<?php echo htmlspecialchars($movie['video_file']); ?>" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+            </div>
+        <?php elseif(!empty($movie['movie_link'])): 
+            // Extract YouTube Video ID
+            $yt_link = $movie['movie_link'];
+            $video_id = '';
+            if (preg_match('/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i', $yt_link, $match)) {
+                $video_id = $match[1];
+            }
+        ?>
         <div class="mt-4">
-            <a href="<?php echo htmlspecialchars($movie['movie_link']); ?>" target="_blank" class="btn btn-outline-info py-2 px-4">
-                Download
-            </a>
+            <?php if ($video_id): ?>
+                <button type="button" class="btn btn-primary py-2 px-4 shadow-sm fw-bold" data-bs-toggle="modal" data-bs-target="#trailerModal">
+                    <span style="color: #0b0c10;">▶</span> Watch Video
+                </button>
+            <?php else: ?>
+                <a href="<?php echo htmlspecialchars($movie['movie_link']); ?>" target="_blank" class="btn btn-outline-info py-2 px-4">
+                    Visit Link
+                </a>
+            <?php endif; ?>
         </div>
         <?php endif; ?>
         
@@ -95,9 +117,9 @@ $reviews = mysqli_query($conn,"SELECT * FROM reviews WHERE movie_id='$id' ORDER 
     
     <!-- User Reviews -->
     <div class="col-md-7">
-        <h4 class="text-light mb-4">User Reviews (<?php echo mysqli_num_rows($reviews); ?>)</h4>
+        <h4 class="text-light mb-4">User Reviews (<?php echo $reviews_count; ?>)</h4>
         
-        <?php if(mysqli_num_rows($reviews) > 0): ?>
+        <?php if($reviews_count > 0): ?>
             <div class="d-flex flex-column gap-3">
             <?php while($r = mysqli_fetch_assoc($reviews)): ?>
                 <div class="card p-3 bg-dark border-secondary">
@@ -126,6 +148,42 @@ $reviews = mysqli_query($conn,"SELECT * FROM reviews WHERE movie_id='$id' ORDER 
 </div>
 
 </div>
+
+<!-- Trailer Modal -->
+<?php if (!empty($video_id)): ?>
+<div class="modal fade" id="trailerModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content bg-dark border-secondary">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title text-light fw-bold"><?php echo htmlspecialchars($movie['title']); ?> - Trailer</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-0 mt-3">
+        <div class="ratio ratio-16x9">
+          <iframe id="trailerVideo" src="https://www.youtube.com/embed/<?php echo $video_id; ?>?enablejsapi=1" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+    // Stop video when modal closes
+    document.addEventListener("DOMContentLoaded", function() {
+        var myModalEl = document.getElementById('trailerModal');
+        if (myModalEl) {
+            myModalEl.addEventListener('hidden.bs.modal', function () {
+                var iframe = document.getElementById('trailerVideo');
+                if (iframe) {
+                    var iframeSrc = iframe.src;
+                    iframe.src = iframeSrc; // Reloading the iframe stops the video
+                }
+            });
+        }
+    });
+</script>
+<?php endif; ?>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

@@ -46,8 +46,22 @@ if (isset($_POST['update'])) {
         $poster = $newPoster;
     }
 
-    // Include movie_link and industry in the update
-    $update = "UPDATE movies SET title='$title', genre='$genre', industry='$industry', release_year='$year', description='$description', poster='$poster', movie_link='$movie_link' WHERE id='$id'";
+    $video_file = $row['video_file'] ?? '';
+
+    if (!empty($_FILES['video_file']['name'])) {
+        $newVideo = time() . "_" . preg_replace("/[^a-zA-Z0-9.]/", "", $_FILES['video_file']['name']);
+        $temp = $_FILES['video_file']['tmp_name'];
+        if(!is_dir('uploads/videos')) mkdir('uploads/videos', 0777, true);
+        move_uploaded_file($temp, "uploads/videos/" . $newVideo);
+
+        if (!empty($video_file) && file_exists("uploads/videos/" . $video_file)) {
+            unlink("uploads/videos/" . $video_file);
+        }
+        $video_file = $newVideo;
+    }
+
+    // Include movie_link, industry, and video_file in the update
+    $update = "UPDATE movies SET title='$title', genre='$genre', industry='$industry', release_year='$year', description='$description', poster='$poster', movie_link='$movie_link', video_file='$video_file' WHERE id='$id'";
 
     if (mysqli_query($conn, $update)) {
         echo "<script>alert('Movie Updated Successfully!'); window.location='index.php';</script>";
@@ -113,8 +127,19 @@ if (isset($_POST['update'])) {
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label text-light">Movie Link</label>
-                    <input type="url" name="movie_link" class="form-control" value="<?php echo htmlspecialchars($row['movie_link']); ?>" required>
+                    <label class="form-label text-light">Upload Full Movie/Series Video (MP4)</label>
+                    <input type="file" name="video_file" class="form-control" accept="video/mp4,video/webm">
+                    <?php if(!empty($row['video_file'])): ?>
+                    <small class="text-info d-block mt-1">Current video: <?php echo htmlspecialchars($row['video_file']); ?></small>
+                    <?php else: ?>
+                    <small class="text-muted d-block mt-1">Upload the actual video. Make sure your XAMPP upload limits allow large files.</small>
+                    <?php endif; ?>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label text-light">YouTube Video URL (Full Movie or Trailer)</label>
+                    <input type="url" name="movie_link" class="form-control" value="<?php echo htmlspecialchars($row['movie_link']); ?>" placeholder="e.g., https://www.youtube.com/watch?v=...">
+                    <small class="text-muted d-block mt-1">Paste the full YouTube link to embed the movie, series, or trailer.</small>
                 </div>
 
                 <div class="row align-items-center mb-4">

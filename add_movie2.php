@@ -30,8 +30,18 @@ if(isset($_POST['save']))
         move_uploaded_file($temp, "uploads/".$poster);
     }
 
-    $sql = "INSERT INTO movies (title, genre, industry, release_year, description, poster, movie_link)
-            VALUES ('$title', '$genre', '$industry', '$year', '$description', '$poster', '$movie_link')";
+    // Upload Video
+    $video_file = "";
+    if(!empty($_FILES['video_file']['name']))
+    {
+        $video_file = time() . "_" . preg_replace("/[^a-zA-Z0-9.]/", "", $_FILES['video_file']['name']);
+        $temp = $_FILES['video_file']['tmp_name'];
+        if(!is_dir('uploads/videos')) mkdir('uploads/videos', 0777, true);
+        move_uploaded_file($temp, "uploads/videos/".$video_file);
+    }
+
+    $sql = "INSERT INTO movies (title, genre, industry, release_year, description, poster, movie_link, video_file)
+            VALUES ('$title', '$genre', '$industry', '$year', '$description', '$poster', '$movie_link', '$video_file')";
 
     if(mysqli_query($conn, $sql))
     {
@@ -104,9 +114,16 @@ if(isset($_POST['save']))
                     <input type="file" name="poster" class="form-control" accept="image/*">
                 </div>
 
+                <div class="mb-3">
+                    <label class="form-label text-light">Upload Full Movie/Series Video (MP4)</label>
+                    <input type="file" name="video_file" class="form-control" accept="video/mp4,video/webm">
+                    <small class="text-muted d-block mt-1">Directly upload the video. Make sure your XAMPP upload limits are configured for large files.</small>
+                </div>
+
                 <div class="mb-4">
-                    <label class="form-label text-light">Movie Link</label>
-                    <input type="url" name="movie_link" class="form-control" placeholder="https://youtube.com/..." required>
+                    <label class="form-label text-light">YouTube Video URL (Full Movie or Trailer)</label>
+                    <input type="url" name="movie_link" class="form-control" placeholder="e.g., https://www.youtube.com/watch?v=...">
+                    <small class="text-muted d-block mt-1">Paste the full YouTube link to embed the movie, series, or trailer.</small>
                 </div>
 
                 <button type="submit" name="save" class="btn btn-success w-100 py-2 fw-bold">Save Movie</button>
