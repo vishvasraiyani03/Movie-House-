@@ -41,6 +41,13 @@ if(!isset($_SESSION['user_id'])){
 <li class="nav-item">
 <a class="nav-link" href="add_movie2.php">Add Movie</a>
 </li>
+<li class="nav-item">
+<a class="nav-link text-warning" href="admin_subscriptions.php">Add Subscriptions</a>
+</li>
+<?php else: ?>
+<li class="nav-item">
+<a class="nav-link text-accent" href="subscribe.php" style="color: var(--accent-color);">My Subscription</a>
+</li>
 <?php endif; ?>
 <li class="nav-item ms-lg-3">
 <span class="navbar-text text-light fw-semibold me-3">

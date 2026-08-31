@@ -27,6 +27,65 @@ if(mysqli_num_rows($check_result) == 0) {
 } else {
     $message .= "<div class='alert alert-info'>'role' column already exists. No action taken.</div>";
 }
+
+// Check if is_subscribed column exists
+$check_sub_sql = "SHOW COLUMNS FROM `users` LIKE 'is_subscribed'";
+$check_sub_result = mysqli_query($conn, $check_sub_sql);
+
+if(mysqli_num_rows($check_sub_result) == 0) {
+    // Column doesn't exist, so add it
+    $sql = "ALTER TABLE `users` ADD COLUMN `is_subscribed` TINYINT(1) DEFAULT 0";
+    
+    if(mysqli_query($conn, $sql)) {
+        $message .= "<div class='alert alert-success'>'is_subscribed' column added successfully.</div>";
+    } else {
+        $message .= "<div class='alert alert-danger'>Error adding 'is_subscribed' column: " . mysqli_error($conn) . "</div>";
+    }
+} else {
+    $message .= "<div class='alert alert-info'>'is_subscribed' column already exists. No action taken.</div>";
+}
+
+// Check if subscription_expires_at column exists
+$check_exp_sql = "SHOW COLUMNS FROM `users` LIKE 'subscription_expires_at'";
+$check_exp_result = mysqli_query($conn, $check_exp_sql);
+
+if(mysqli_num_rows($check_exp_result) == 0) {
+    // Column doesn't exist, so add it
+    $sql = "ALTER TABLE `users` ADD COLUMN `subscription_expires_at` DATETIME DEFAULT NULL";
+    
+    if(mysqli_query($conn, $sql)) {
+        $message .= "<div class='alert alert-success'>'subscription_expires_at' column added successfully.</div>";
+    } else {
+        $message .= "<div class='alert alert-danger'>Error adding 'subscription_expires_at' column: " . mysqli_error($conn) . "</div>";
+    }
+} else {
+    $message .= "<div class='alert alert-info'>'subscription_expires_at' column already exists. No action taken.</div>";
+}
+
+// Check if reviews table exists
+$check_reviews_sql = "SHOW TABLES LIKE 'reviews'";
+$check_reviews_result = mysqli_query($conn, $check_reviews_sql);
+
+if(mysqli_num_rows($check_reviews_result) == 0) {
+    // Table doesn't exist, so create it
+    $sql = "CREATE TABLE `reviews` (
+        `id` int(11) NOT NULL AUTO_INCREMENT,
+        `movie_id` int(11) NOT NULL,
+        `user_name` varchar(100) NOT NULL,
+        `rating` int(11) NOT NULL,
+        `review` text NOT NULL,
+        `created_at` timestamp DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (`id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+    
+    if(mysqli_query($conn, $sql)) {
+        $message .= "<div class='alert alert-success'>'reviews' table created successfully.</div>";
+    } else {
+        $message .= "<div class='alert alert-danger'>Error creating 'reviews' table: " . mysqli_error($conn) . "</div>";
+    }
+} else {
+    $message .= "<div class='alert alert-info'>'reviews' table already exists. No action taken.</div>";
+}
 ?>
 
 <!DOCTYPE html>
