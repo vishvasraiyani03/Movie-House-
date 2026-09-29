@@ -19,12 +19,13 @@ if (!$chunk || $chunk['error'] !== UPLOAD_ERR_OK || empty($filename)) {
     exit();
 }
 
-if (!is_dir('uploads/videos')) {
-    mkdir('uploads/videos', 0777, true);
+$upload_dir = __DIR__ . '/../uploads/videos';
+if (!is_dir($upload_dir)) {
+    mkdir($upload_dir, 0777, true);
 }
 
 // Temporary file for appending chunks
-$temp_path = 'uploads/videos/' . $filename . '.part';
+$temp_path = $upload_dir . '/' . $filename . '.part';
 
 $out = @fopen($temp_path, $chunkIndex == 0 ? "wb" : "ab");
 if ($out) {
@@ -49,7 +50,7 @@ if ($out) {
 
 // If this is the final chunk, rename the file to remove .part
 if ($chunkIndex == $totalChunks - 1) {
-    $final_path = 'uploads/videos/' . $filename;
+    $final_path = $upload_dir . '/' . $filename;
     rename($temp_path, $final_path);
     echo json_encode(['status' => 'complete', 'file' => $filename]);
 } else {

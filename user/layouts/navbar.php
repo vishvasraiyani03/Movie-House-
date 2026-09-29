@@ -28,7 +28,7 @@ require_once __DIR__ . '/../../config/constants.php';
 <a class="nav-link" href="<?php echo BASE_URL; ?>/user/pages/index.php">Browse</a>
 </li>
 <li class="nav-item">
-<a class="nav-link text-accent" href="<?php echo BASE_URL; ?>/user/pages/subscribe.php" style="color: var(--accent-color);">My Subscription</a>
+<a class="nav-link text-accent" href="<?php echo BASE_URL; ?>/user/pages/subscribe.php" style="color: var(--accent-color);">Subscription</a>
 </li>
 <li class="nav-item ms-lg-3">
 <span class="navbar-text text-light fw-semibold me-3">

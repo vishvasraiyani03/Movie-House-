@@ -42,7 +42,7 @@ if ($action === 'create_order') {
     }
     
     // Validate Plan and fetch actual price
-    $stmt = $conn->prepare("SELECT price FROM subscription_plans WHERE id = ? AND is_active = 1");
+    $stmt = $conn->prepare("SELECT price, discount_price FROM subscription_plans WHERE id = ? AND is_active = 1");
     $stmt->bind_param("i", $plan_id);
     $stmt->execute();
     $res = $stmt->get_result();
@@ -53,6 +53,9 @@ if ($action === 'create_order') {
     
     $plan = $res->fetch_assoc();
     $amount = $plan['price'];
+    if (isset($plan['discount_price']) && $plan['discount_price'] > 0) {
+        $amount = $plan['discount_price'];
+    }
     
     // Create payment order
     $paymentService = new PaymentService($conn);

@@ -8,6 +8,7 @@ $sql1 = "CREATE TABLE IF NOT EXISTS `subscription_plans` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `name` varchar(100) NOT NULL,
   `price` decimal(10,2) NOT NULL,
+  `discount_price` decimal(10,2) DEFAULT NULL,
   `duration_days` int(11) NOT NULL,
   `features` text DEFAULT NULL,
   `usage_limits` text DEFAULT NULL,

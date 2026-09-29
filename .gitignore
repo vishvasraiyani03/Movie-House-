@@ -1,3 +1,2 @@
-uploads/*
-!uploads/.gitkeep
-test_*.php
+/uploads/
+*.sql

@@ -86,6 +86,22 @@ if(mysqli_num_rows($check_reviews_result) == 0) {
 } else {
     $message .= "<div class='alert alert-info'>'reviews' table already exists. No action taken.</div>";
 }
+// Check if discount_price column exists in subscription_plans
+$check_discount_sql = "SHOW COLUMNS FROM `subscription_plans` LIKE 'discount_price'";
+$check_discount_result = mysqli_query($conn, $check_discount_sql);
+
+if($check_discount_result && mysqli_num_rows($check_discount_result) == 0) {
+    // Column doesn't exist, so add it
+    $sql = "ALTER TABLE `subscription_plans` ADD COLUMN `discount_price` DECIMAL(10,2) DEFAULT NULL AFTER `price`";
+    
+    if(mysqli_query($conn, $sql)) {
+        $message .= "<div class='alert alert-success'>'discount_price' column added successfully to subscription_plans.</div>";
+    } else {
+        $message .= "<div class='alert alert-danger'>Error adding 'discount_price' column: " . mysqli_error($conn) . "</div>";
+    }
+} else {
+    $message .= "<div class='alert alert-info'>'discount_price' column already exists in subscription_plans (or table doesn't exist). No action taken.</div>";
+}
 ?>
 
 <!DOCTYPE html>

@@ -48,6 +48,15 @@ if(count($whereClauses) > 0) {
 $sql .= " ORDER BY id DESC";
 
 $result = mysqli_query($conn, $sql);
+
+// Fetch Series
+$sql_series = "SELECT * FROM series";
+if(count($whereClauses) > 0) {
+    $sql_series .= " WHERE " . implode(" AND ", $whereClauses);
+}
+$sql_series .= " ORDER BY id DESC";
+
+$series_result = mysqli_query($conn, $sql_series);
 ?>
 
 <style>
@@ -203,6 +212,63 @@ else
     <div class="col-12 text-center py-5">
         <h4 class="text-muted">No movies found.</h4>
         <p>Try searching for something else.</p>
+    </div>
+<?php
+}
+?>
+</div>
+
+<div class="row align-items-center mt-5 mb-4">
+    <div class="col-12">
+        <h2 class="fw-bold mb-1">📺 Explore TV Series</h2>
+    </div>
+</div>
+
+<div class="row mb-5">
+<?php
+if(mysqli_num_rows($series_result) > 0)
+{
+    while($row = mysqli_fetch_assoc($series_result))
+    {
+        $posterPath = !empty($row['poster']) ? "../../uploads/".$row['poster'] : "https://via.placeholder.com/400x600/1f2833/c5c6c7?text=No+Poster";
+?>
+    <div class="col-md-4 col-lg-3 mb-4 d-flex align-items-stretch">
+        <div class="card w-100 h-100">
+            <img src="<?php echo $posterPath; ?>" class="card-img-top" alt="<?php echo htmlspecialchars($row['title']); ?>">
+            
+            <div class="card-body d-flex flex-column">
+                <h4 class="card-title text-light fw-bold text-truncate" title="<?php echo htmlspecialchars($row['title']); ?>">
+                    <?php echo htmlspecialchars($row['title']); ?>
+                </h4>
+                
+                <div class="mb-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="badge bg-secondary"><?php echo htmlspecialchars($row['genre']); ?></span>
+                        <?php if(isset($row['industry']) && !empty($row['industry'])): ?>
+                        <span class="badge bg-info text-dark ms-1"><?php echo htmlspecialchars($row['industry']); ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <span class="text-accent fw-bold" style="color: var(--accent-color);"><?php echo htmlspecialchars($row['release_year']); ?></span>
+                </div>
+                
+                <p class="card-text text-white" style="font-size: 0.9rem;">
+                    <?php echo htmlspecialchars(substr($row['description'], 0, 80)) . (strlen($row['description']) > 80 ? '...' : ''); ?>
+                </p>
+                
+                <div class="mt-auto d-grid gap-2">
+                    <a href="series_details.php?id=<?php echo $row['id']; ?>" class="btn btn-warning btn-sm border-0 text-dark fw-bold">📺 View Series</a>
+                </div>
+            </div>
+        </div>
+    </div>
+<?php
+    }
+}
+else
+{
+?>
+    <div class="col-12 text-center py-5">
+        <h4 class="text-muted">No TV series found.</h4>
     </div>
 <?php
 }

@@ -12,7 +12,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         if ($action === 'create_plan' || $action === 'edit_plan') {
             $name = mysqli_real_escape_string($conn, $_POST['name']);
+            $description = mysqli_real_escape_string($conn, $_POST['description'] ?? '');
             $price = (float)$_POST['price'];
+            $discount_price = !empty($_POST['discount_price']) ? (float)$_POST['discount_price'] : 'NULL';
             $duration_days = (int)$_POST['duration_days'];
             
             // Process features textarea into JSON array
@@ -23,8 +25,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $is_active = isset($_POST['is_active']) ? 1 : 0;
             
             if ($action === 'create_plan') {
-                $sql = "INSERT INTO subscription_plans (name, price, duration_days, features, is_active) 
-                        VALUES ('$name', $price, $duration_days, '$features_json', $is_active)";
+                $sql = "INSERT INTO subscription_plans (name, description, price, discount_price, duration_days, features, is_active) 
+                        VALUES ('$name', '$description', $price, $discount_price, $duration_days, '$features_json', $is_active)";
                 if (mysqli_query($conn, $sql)) {
                     $message = "<div class='alert alert-success'>Plan created successfully.</div>";
                 } else {
@@ -32,13 +34,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             } else if ($action === 'edit_plan') {
                 $plan_id = (int)$_POST['plan_id'];
-                $sql = "UPDATE subscription_plans SET name='$name', price=$price, duration_days=$duration_days, 
+                $sql = "UPDATE subscription_plans SET name='$name', description='$description', price=$price, discount_price=$discount_price, duration_days=$duration_days, 
                         features='$features_json', is_active=$is_active WHERE id=$plan_id";
                 if (mysqli_query($conn, $sql)) {
                     $message = "<div class='alert alert-success'>Plan updated successfully.</div>";
                 } else {
                     $message = "<div class='alert alert-danger'>Error updating plan.</div>";
                 }
+            }
+        } else if ($action === 'delete_plan') {
+            $plan_id = (int)$_POST['plan_id'];
+            $sql = "DELETE FROM subscription_plans WHERE id=$plan_id";
+            if (mysqli_query($conn, $sql)) {
+                $message = "<div class='alert alert-success'>Plan deleted successfully.</div>";
+            } else {
+                $message = "<div class='alert alert-danger'>Error deleting plan. It may be in use by active subscriptions.</div>";
             }
         } else if ($action === 'assign_plan') {
             $user_id = (int)$_POST['user_id'];
@@ -132,7 +142,14 @@ while($u = mysqli_fetch_assoc($users_query)) {
                         <tr>
                             <td><?php echo $plan['id']; ?></td>
                             <td class="fw-bold text-accent"><?php echo htmlspecialchars($plan['name']); ?></td>
-                            <td>₹<?php echo $plan['price']; ?></td>
+                            <td>
+                                <?php if(isset($plan['discount_price']) && $plan['discount_price'] > 0): ?>
+                                    <span class="text-decoration-line-through text-light opacity-75 small">₹<?php echo $plan['price']; ?></span><br>
+                                    <span class="text-accent fw-bold">₹<?php echo $plan['discount_price']; ?></span>
+                                <?php else: ?>
+                                    ₹<?php echo $plan['price']; ?>
+                                <?php endif; ?>
+                            </td>
                             <td><?php echo $plan['duration_days']; ?></td>
                             <td>
                                 <ul class="mb-0 ps-3 small text-light">
@@ -154,6 +171,13 @@ while($u = mysqli_fetch_assoc($users_query)) {
                                     data-bs-toggle="modal" data-bs-target="#planModal">
                                     <i class="fas fa-edit"></i> Edit
                                 </button>
+                                <form method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this plan?');">
+                                    <input type="hidden" name="action" value="delete_plan">
+                                    <input type="hidden" name="plan_id" value="<?php echo $plan['id']; ?>">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger ms-1">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </button>
+                                </form>
                             </td>
                         </tr>
                         <?php endforeach; ?>
@@ -218,50 +242,127 @@ while($u = mysqli_fetch_assoc($users_query)) {
 
 <!-- Plan Modal -->
 <div class="modal fade" id="planModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content bg-dark border-secondary">
-      <form method="POST">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content bg-dark border-secondary text-light">
+      <form method="POST" id="planForm" class="needs-validation" novalidate>
           <div class="modal-header border-secondary">
             <h5 class="modal-title" id="planModalTitle">Create Plan</h5>
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
-          <div class="modal-body">
-            <input type="hidden" name="action" id="planAction" value="create_plan">
-            <input type="hidden" name="plan_id" id="planId" value="">
-            
-            <div class="mb-3">
-                <label class="form-label text-muted">Plan Name</label>
-                <input type="text" name="name" id="planName" class="form-control bg-dark text-light border-secondary" required>
-            </div>
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label class="form-label text-muted">Price (₹)</label>
-                    <input type="number" step="0.01" name="price" id="planPrice" class="form-control bg-dark text-light border-secondary" required>
+          <div class="modal-body p-0">
+            <div class="row g-0">
+                <!-- Form Column -->
+                <div class="col-md-7 p-4 border-end border-secondary" style="max-height: 70vh; overflow-y: auto;">
+                    <input type="hidden" name="action" id="planAction" value="create_plan">
+                    <input type="hidden" name="plan_id" id="planId" value="">
+                    
+                    <h6 class="text-accent mb-3 border-bottom border-secondary pb-2">Basic Information</h6>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Plan Name <span class="text-danger">*</span></label>
+                        <input type="text" name="name" id="planName" class="form-control bg-dark text-light border-secondary" placeholder="e.g. Basic, Pro, Enterprise" required oninput="updatePreview()">
+                        <div class="form-text text-muted">Enter a name that customers will recognize.</div>
+                        <div class="invalid-feedback">Please enter a plan name.</div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Plan Description</label>
+                        <textarea name="description" id="planDescription" class="form-control bg-dark text-light border-secondary" rows="2" placeholder="Briefly describe what this plan includes..." oninput="updatePreview()"></textarea>
+                        <div class="form-text text-muted">This description may be visible to customers.</div>
+                    </div>
+
+                    <h6 class="text-accent mb-3 border-bottom border-secondary pb-2">Pricing</h6>
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3 mb-md-0">
+                            <label class="form-label fw-bold">Price <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-dark text-light border-secondary">₹</span>
+                                <input type="number" step="0.01" name="price" id="planPrice" class="form-control bg-dark text-light border-secondary" placeholder="e.g. 29.99" required oninput="updatePreview()">
+                                <div class="invalid-feedback">Valid price required.</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3 mb-md-0">
+                            <label class="form-label fw-bold">Discount Price <span class="text-muted fw-normal">(Optional)</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-dark text-light border-secondary">₹</span>
+                                <input type="number" step="0.01" name="discount_price" id="planDiscountPrice" class="form-control bg-dark text-light border-secondary" placeholder="e.g. 19.99" oninput="updatePreview()">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <label class="form-label fw-bold">Billing Period <span class="text-danger">*</span></label>
+                            <select id="planDurationSelect" class="form-select bg-dark text-light border-secondary" required onchange="toggleCustomDuration()">
+                                <option value="" disabled selected>Select period</option>
+                                <option value="2">2 Days</option>
+                                <option value="7">Weekly (7 Days)</option>
+                                <option value="15">Bi-weekly (15 Days)</option>
+                                <option value="30">Monthly (30 Days)</option>
+                                <option value="365">Yearly (365 Days)</option>
+                                <option value="36500">One-time (Lifetime)</option>
+                                <option value="custom">Custom...</option>
+                            </select>
+                            <div class="invalid-feedback">Select a billing period.</div>
+                            <input type="number" id="customDurationInput" class="form-control bg-dark text-light border-secondary mt-2 d-none" placeholder="Enter days (e.g. 90)" min="1" oninput="updatePreview()">
+                            <input type="hidden" name="duration_days" id="planDuration" value="">
+                        </div>
+                    </div>
+
+                    <h6 class="text-accent mb-3 border-bottom border-secondary pb-2">Features / Benefits</h6>
+                    <div class="mb-4">
+                        <div id="featuresContainer">
+                            <!-- Feature inputs will go here -->
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-info mt-2" onclick="addFeatureInput()">
+                            <i class="fas fa-plus"></i> Add Feature
+                        </button>
+                        <input type="hidden" name="features" id="planFeaturesHidden">
+                    </div>
+
+                    <h6 class="text-accent mb-3 border-bottom border-secondary pb-2">Status</h6>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" role="switch" name="is_active" id="planActive" checked onchange="updatePreview()">
+                        <label class="form-check-label fw-bold" for="planActive">Active</label>
+                        <div class="form-text text-muted">Allow customers to purchase this plan.</div>
+                    </div>
                 </div>
-                <div class="col-md-6 mb-3">
-                    <label class="form-label text-muted">Duration (Days)</label>
-                    <input type="number" name="duration_days" id="planDuration" class="form-control bg-dark text-light border-secondary" required>
+
+                <!-- Preview Column -->
+                <div class="col-md-5 p-4 bg-darker d-flex flex-column align-items-center justify-content-center">
+                    <h6 class="text-muted mb-4 w-100 text-center text-uppercase" style="letter-spacing: 1px;">Live Preview</h6>
+                    
+                    <div class="card bg-dark border-secondary w-100 shadow-lg" style="border-radius: 15px; opacity: 1; transition: opacity 0.3s;" id="previewCard">
+                        <div class="card-body p-4 text-center">
+                            <h3 class="card-title text-accent fw-bold mb-2" id="previewName">Plan Name</h3>
+                            <p class="text-muted small mb-3" id="previewDescription" style="min-height: 40px;">Plan description goes here.</p>
+                            
+                            <h2 class="display-5 fw-bold mb-0" id="previewPriceContainer">
+                                ₹<span id="previewPrice">0.00</span>
+                            </h2>
+                            <p class="text-muted mb-4" id="previewDuration">/ period</p>
+                            
+                            <ul class="list-unstyled text-start mb-4" id="previewFeaturesList" style="min-height: 100px;">
+                                <li class="mb-2 text-muted fst-italic"><i class="fas fa-check text-success me-2"></i> Features will appear here</li>
+                            </ul>
+                            
+                            <button type="button" class="btn btn-outline-accent w-100 rounded-pill" disabled>Subscribe Now</button>
+                        </div>
+                    </div>
+                    <div id="previewInactiveBadge" class="mt-3 badge bg-danger d-none">Inactive (Hidden from users)</div>
                 </div>
-            </div>
-            <div class="mb-3">
-                <label class="form-label text-muted">Features (One per line)</label>
-                <textarea name="features" id="planFeatures" class="form-control bg-dark text-light border-secondary" rows="4"></textarea>
-            </div>
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" name="is_active" id="planActive" checked>
-                <label class="form-check-label text-muted" for="planActive">
-                    Plan is active and visible to users
-                </label>
             </div>
           </div>
           <div class="modal-footer border-secondary">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-            <button type="submit" class="btn btn-primary">Save Plan</button>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="savePlanBtn">Create Plan</button>
           </div>
       </form>
     </div>
   </div>
 </div>
+<style>
+.bg-darker { background-color: rgba(0, 0, 0, 0.2); }
+</style>
 
 <!-- Assign Modal -->
 <div class="modal fade" id="assignModal" tabindex="-1" aria-hidden="true">
@@ -313,31 +414,178 @@ while($u = mysqli_fetch_assoc($users_query)) {
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
+// Form Validation
+document.getElementById('planForm').addEventListener('submit', function(event) {
+    if (!this.checkValidity()) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+    this.classList.add('was-validated');
+    
+    // Gather features
+    let featureInputs = document.querySelectorAll('.feature-input');
+    let featuresArray = [];
+    featureInputs.forEach(input => {
+        if(input.value.trim() !== '') featuresArray.push(input.value.trim());
+    });
+    document.getElementById('planFeaturesHidden').value = featuresArray.join('\n');
+}, false);
+
+function addFeatureInput(val = '') {
+    const container = document.getElementById('featuresContainer');
+    const div = document.createElement('div');
+    div.className = 'input-group mb-2 feature-row';
+    div.innerHTML = `
+        <span class="input-group-text bg-dark border-secondary text-success"><i class="fas fa-check"></i></span>
+        <input type="text" class="form-control bg-dark text-light border-secondary feature-input" placeholder="e.g. HD Streaming" value="${val}" oninput="updatePreview()">
+        <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove(); updatePreview();"><i class="fas fa-trash"></i></button>
+    `;
+    container.appendChild(div);
+}
+
+function toggleCustomDuration() {
+    const select = document.getElementById('planDurationSelect');
+    const customInput = document.getElementById('customDurationInput');
+
+    if (select.value === 'custom') {
+        customInput.classList.remove('d-none');
+        customInput.required = true;
+    } else {
+        customInput.classList.add('d-none');
+        customInput.required = false;
+    }
+    updatePreview();
+}
+
+function updatePreview() {
+    const name = document.getElementById('planName').value || 'Plan Name';
+    const desc = document.getElementById('planDescription').value || 'Plan description goes here.';
+    const price = document.getElementById('planPrice').value || '0.00';
+    const discountPrice = document.getElementById('planDiscountPrice').value;
+    
+    const selectVal = document.getElementById('planDurationSelect').value;
+    const duration = (selectVal === 'custom') ? document.getElementById('customDurationInput').value : selectVal;
+    document.getElementById('planDuration').value = duration; // Sync hidden input
+    
+    const isActive = document.getElementById('planActive').checked;
+    
+    document.getElementById('previewName').innerText = name;
+    document.getElementById('previewDescription').innerText = desc;
+    
+    const priceContainer = document.getElementById('previewPriceContainer');
+    if (discountPrice && parseFloat(discountPrice) > 0) {
+        priceContainer.innerHTML = `
+            <span class="text-decoration-line-through text-light opacity-75 fs-4">₹${price}</span>
+            <span class="text-accent ms-2">₹${discountPrice}</span>
+        `;
+    } else {
+        priceContainer.innerHTML = `₹<span id="previewPrice">${price}</span>`;
+    }
+    
+    let durationText = '/ period';
+    if(duration == '2') durationText = '/ 2 days';
+    else if(duration == '7') durationText = '/ week';
+    else if(duration == '15') durationText = '/ 15 days';
+    else if(duration == '30') durationText = '/ month';
+    else if(duration == '365') durationText = '/ year';
+    else if(duration == '36500') durationText = ' one-time';
+    else if(duration && duration > 0) durationText = `/ ${duration} days`;
+    
+    document.getElementById('previewDuration').innerText = durationText;
+    
+    // Features
+    const featuresList = document.getElementById('previewFeaturesList');
+    featuresList.innerHTML = '';
+    const featureInputs = document.querySelectorAll('.feature-input');
+    let hasFeatures = false;
+    
+    featureInputs.forEach(input => {
+        if(input.value.trim() !== '') {
+            hasFeatures = true;
+            const li = document.createElement('li');
+            li.className = 'mb-2 text-light';
+            li.innerHTML = `<i class="fas fa-check text-success me-2"></i> ${input.value}`;
+            featuresList.appendChild(li);
+        }
+    });
+    
+    if(!hasFeatures) {
+        featuresList.innerHTML = '<li class="mb-2 text-muted fst-italic"><i class="fas fa-check text-secondary me-2"></i> Features will appear here</li>';
+    }
+    
+    const previewCard = document.getElementById('previewCard');
+    const inactiveBadge = document.getElementById('previewInactiveBadge');
+    
+    if(!isActive) {
+        previewCard.style.opacity = '0.5';
+        inactiveBadge.classList.remove('d-none');
+    } else {
+        previewCard.style.opacity = '1';
+        inactiveBadge.classList.add('d-none');
+    }
+}
+
 function resetPlanForm() {
+    const form = document.getElementById('planForm');
+    form.classList.remove('was-validated');
     document.getElementById('planModalTitle').innerText = 'Create Plan';
     document.getElementById('planAction').value = 'create_plan';
     document.getElementById('planId').value = '';
     document.getElementById('planName').value = '';
+    document.getElementById('planDescription').value = '';
     document.getElementById('planPrice').value = '';
+    document.getElementById('planDiscountPrice').value = '';
+    document.getElementById('planDurationSelect').value = '';
     document.getElementById('planDuration').value = '';
-    document.getElementById('planFeatures').value = '';
+    document.getElementById('customDurationInput').value = '';
+    document.getElementById('customDurationInput').classList.add('d-none');
+    document.getElementById('customDurationInput').required = false;
     document.getElementById('planActive').checked = true;
+    document.getElementById('featuresContainer').innerHTML = '';
+    document.getElementById('savePlanBtn').innerText = 'Create Plan';
+    
+    addFeatureInput(); // Add one empty feature by default
+    updatePreview();
 }
 
 function editPlan(plan) {
+    const form = document.getElementById('planForm');
+    form.classList.remove('was-validated');
     document.getElementById('planModalTitle').innerText = 'Edit Plan: ' + plan.name;
     document.getElementById('planAction').value = 'edit_plan';
     document.getElementById('planId').value = plan.id;
     document.getElementById('planName').value = plan.name;
+    document.getElementById('planDescription').value = plan.description || '';
     document.getElementById('planPrice').value = plan.price;
+    document.getElementById('planDiscountPrice').value = plan.discount_price || '';
     document.getElementById('planDuration').value = plan.duration_days;
     
-    let featuresStr = '';
-    if(plan.features_list && Array.isArray(plan.features_list)) {
-        featuresStr = plan.features_list.join('\n');
+    const standardOptions = ['2', '7', '15', '30', '365', '36500'];
+    const select = document.getElementById('planDurationSelect');
+    const customInput = document.getElementById('customDurationInput');
+    
+    if(standardOptions.includes(plan.duration_days.toString())) {
+        select.value = plan.duration_days;
+        customInput.classList.add('d-none');
+        customInput.required = false;
+        customInput.value = '';
+    } else {
+        select.value = 'custom';
+        customInput.classList.remove('d-none');
+        customInput.required = true;
+        customInput.value = plan.duration_days;
     }
-    document.getElementById('planFeatures').value = featuresStr;
     document.getElementById('planActive').checked = (plan.is_active == 1);
+    document.getElementById('savePlanBtn').innerText = 'Save Changes';
+    
+    document.getElementById('featuresContainer').innerHTML = '';
+    if(plan.features_list && Array.isArray(plan.features_list) && plan.features_list.length > 0) {
+        plan.features_list.forEach(feat => addFeatureInput(feat));
+    } else {
+        addFeatureInput(); // one empty slot
+    }
+    
+    updatePreview();
 }
 
 function openAssignModal(user) {

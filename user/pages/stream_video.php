@@ -8,8 +8,14 @@ if (!isset($_SESSION['user_id'])) {
     exit("Forbidden: You must be logged in to stream this video.");
 }
 if (!isset($_SESSION['is_subscribed']) || $_SESSION['is_subscribed'] != 1) {
-    http_response_code(403);
-    exit("Forbidden: You need an active subscription to stream this video.");
+    require_once __DIR__ . '/../../services/subscription_helper.php';
+    $active_sub = getUserActiveSubscription($conn, $_SESSION['user_id']);
+    if ($active_sub) {
+        $_SESSION['is_subscribed'] = 1;
+    } else {
+        http_response_code(403);
+        exit("Forbidden: You need an active subscription to stream this video.");
+    }
 }
 if (!isset($_GET['id'])) {
     http_response_code(400);
@@ -36,6 +42,9 @@ if (!file_exists($file)) {
     http_response_code(404);
     exit("Not Found: Video file is missing on the server.");
 }
+
+// Close session to prevent locking the browser during video streaming
+session_write_close();
 
 // Clear output buffer to prevent memory exhaustion and corrupt data
 while (ob_get_level() > 0) {

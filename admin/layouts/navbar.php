@@ -27,8 +27,19 @@ require_once __DIR__ . '/../../config/constants.php';
 <li class="nav-item">
 <a class="nav-link" href="<?php echo BASE_URL; ?>/admin/pages/index.php">Dashboard</a>
 </li>
-<li class="nav-item">
-<a class="nav-link" href="<?php echo BASE_URL; ?>/admin/pages/add_movie.php">Add Movie</a>
+<li class="nav-item dropdown">
+<a class="nav-link dropdown-toggle" href="#" id="moviesDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Movies</a>
+<ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="moviesDropdown">
+<li><a class="dropdown-item" href="<?php echo BASE_URL; ?>/admin/pages/index.php">Manage Movies</a></li>
+<li><a class="dropdown-item" href="<?php echo BASE_URL; ?>/admin/pages/add_movie.php">Add Movie</a></li>
+</ul>
+</li>
+<li class="nav-item dropdown">
+<a class="nav-link dropdown-toggle" href="#" id="seriesDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Series</a>
+<ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="seriesDropdown">
+<li><a class="dropdown-item" href="<?php echo BASE_URL; ?>/admin/pages/manage_series.php">Manage Series</a></li>
+<li><a class="dropdown-item" href="<?php echo BASE_URL; ?>/admin/pages/add_series.php">Add Series</a></li>
+</ul>
 </li>
 <li class="nav-item">
 <a class="nav-link text-warning" href="<?php echo BASE_URL; ?>/admin/pages/subscriptions.php">Manage Subscriptions</a>

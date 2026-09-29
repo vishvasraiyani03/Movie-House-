@@ -8,6 +8,10 @@ $total_movies = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as c FRO
 $total_users = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as c FROM users WHERE role='user'"))['c'];
 $total_reviews = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as c FROM reviews"))['c'];
 
+$total_series = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as c FROM series"))['c'];
+$total_seasons = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as c FROM seasons"))['c'];
+$total_episodes = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) as c FROM episodes"))['c'];
+
 // Fetch all active subscribers for Admins
 $admin_subscribers = [];
 $sub_res = mysqli_query($conn, "SELECT u.id, u.name as username, u.email, us.end_date as subscription_expires_at, p.name as plan_name 
@@ -24,6 +28,9 @@ if ($sub_res) {
 
 // Fetch all movies for quick management
 $movies_res = mysqli_query($conn, "SELECT * FROM movies ORDER BY id DESC LIMIT 10");
+
+// Fetch all series for quick management
+$series_dashboard_res = mysqli_query($conn, "SELECT * FROM series ORDER BY id DESC LIMIT 10");
 ?>
 
 <div class="mb-5">
@@ -46,6 +53,27 @@ $movies_res = mysqli_query($conn, "SELECT * FROM movies ORDER BY id DESC LIMIT 1
             <div class="card bg-warning text-dark p-3 shadow">
                 <h4>Total Reviews</h4>
                 <h2><?php echo $total_reviews; ?></h2>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card bg-info text-white p-3 shadow">
+                <h4>Total Series</h4>
+                <h2><?php echo $total_series; ?></h2>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-secondary text-white p-3 shadow">
+                <h4>Total Seasons</h4>
+                <h2><?php echo $total_seasons; ?></h2>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-danger text-white p-3 shadow">
+                <h4>Total Episodes</h4>
+                <h2><?php echo $total_episodes; ?></h2>
             </div>
         </div>
     </div>
@@ -125,6 +153,43 @@ $movies_res = mysqli_query($conn, "SELECT * FROM movies ORDER BY id DESC LIMIT 1
                             <td class="pe-4 py-3 text-end">
                                 <a href="edit_movie.php?id=<?php echo $m['id']; ?>" class="btn btn-outline-warning btn-sm">Edit</a>
                                 <a href="delete_movie.php?id=<?php echo $m['id']; ?>" class="btn btn-outline-danger btn-sm" onclick="return confirm('Delete this movie?')">Delete</a>
+                            </td>
+                        </tr>
+                        <?php endwhile; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card bg-dark border-secondary shadow mb-5">
+        <div class="card-header border-secondary text-light fw-bold d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-tv text-info me-2"></i> Recent Series</span>
+            <a href="add_series.php" class="btn btn-primary btn-sm">Add Series</a>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover mb-0 align-middle">
+                    <thead class="table-active">
+                        <tr>
+                            <th class="ps-4 py-3 text-light fw-semibold">Title</th>
+                            <th class="py-3 text-light fw-semibold">Genre</th>
+                            <th class="py-3 text-light fw-semibold">Year</th>
+                            <th class="pe-4 py-3 text-light fw-semibold text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php while($s = mysqli_fetch_assoc($series_dashboard_res)): ?>
+                        <tr>
+                            <td class="ps-4 py-3 text-light fw-bold">
+                                <?php echo htmlspecialchars($s['title']); ?>
+                            </td>
+                            <td class="py-3 text-light opacity-75"><?php echo htmlspecialchars($s['genre']); ?></td>
+                            <td class="py-3 text-light opacity-75"><?php echo htmlspecialchars($s['release_year']); ?></td>
+                            <td class="pe-4 py-3 text-end">
+                                <a href="series_details.php?id=<?php echo $s['id']; ?>" class="btn btn-outline-info btn-sm">Manage</a>
+                                <a href="edit_series.php?id=<?php echo $s['id']; ?>" class="btn btn-outline-warning btn-sm">Edit</a>
+                                <a href="delete_series.php?id=<?php echo $s['id']; ?>" class="btn btn-outline-danger btn-sm" onclick="return confirm('Delete this series? All seasons and episodes will be deleted.')">Delete</a>
                             </td>
                         </tr>
                         <?php endwhile; ?>

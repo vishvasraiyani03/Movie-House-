@@ -11,7 +11,7 @@ $movie_id = $_GET['movie_id'] ?? '';
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My Subscription | Movie House</title>
+<title>Subscription | Movie House</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="<?php echo BASE_URL; ?>/assets/css/style.css" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -239,13 +239,25 @@ function renderPlans(plans, currentSub) {
         
         let featuresHtml = plan.features ? plan.features.map(f => `<li class="mb-2">✔️ ${f}</li>`).join('') : '';
         
+        let priceHtml = '';
+        if (plan.discount_price && parseFloat(plan.discount_price) > 0) {
+            priceHtml = `
+                <div class="text-center mb-4">
+                    <span class="text-decoration-line-through text-light opacity-75 fs-5">₹${plan.price}</span>
+                    <h2 class="text-accent fw-bold mb-0 d-inline-block ms-2" style="color: var(--accent-color);">₹${plan.discount_price}</h2>
+                </div>
+            `;
+        } else {
+            priceHtml = `<h2 class="text-accent fw-bold mb-4 text-center" style="color: var(--accent-color);">₹${plan.price}</h2>`;
+        }
+        
         col.innerHTML = `
             <div class="card h-100 bg-dark border-secondary shadow-lg pricing-card ${isCurrent ? 'border-primary' : ''}">
                 <div class="card-body p-4 d-flex flex-column text-start">
                     <h4 class="card-title text-light fw-bold text-center">${plan.name}</h4>
                     <h5 class="text-muted mb-2 text-center">${plan.duration_days} Days</h5>
                     <p class="text-info small mb-3 text-center">Valid for ${plan.duration_days} Days</p>
-                    <h2 class="text-accent fw-bold mb-4 text-center" style="color: var(--accent-color);">₹${plan.price}</h2>
+                    ${priceHtml}
                     <ul class="list-unstyled text-light mb-4 flex-grow-1">${featuresHtml}</ul>
                     ${btnHtml}
                 </div>
@@ -262,11 +274,19 @@ function renderPlans(plans, currentSub) {
 
 function openCheckout(plan) {
     selectedPlan = plan;
+    const finalPrice = (plan.discount_price && parseFloat(plan.discount_price) > 0) ? plan.discount_price : plan.price;
+    
     document.getElementById('confirmPlanName').textContent = plan.name;
     document.getElementById('confirmPlanDuration').textContent = plan.duration_days + ' Days';
-    document.getElementById('confirmPlanBasePrice').textContent = '₹' + plan.price;
-    document.getElementById('checkoutModalPrice').textContent = '₹' + plan.price;
-    document.getElementById('btnPayAmount').textContent = '₹' + plan.price;
+    
+    if (plan.discount_price && parseFloat(plan.discount_price) > 0) {
+        document.getElementById('confirmPlanBasePrice').innerHTML = `<span class="text-decoration-line-through text-light opacity-75 me-2">₹${plan.price}</span>₹${plan.discount_price}`;
+    } else {
+        document.getElementById('confirmPlanBasePrice').textContent = '₹' + plan.price;
+    }
+    
+    document.getElementById('checkoutModalPrice').textContent = '₹' + finalPrice;
+    document.getElementById('btnPayAmount').textContent = '₹' + finalPrice;
     
     document.getElementById('upgradeWarning').classList.toggle('d-none', !hasCurrentPlan);
     

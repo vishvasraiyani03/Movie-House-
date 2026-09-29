@@ -46,7 +46,7 @@ if(!isset($_SESSION['user_id'])){
 </li>
 <?php else: ?>
 <li class="nav-item">
-<a class="nav-link text-accent" href="subscribe.php" style="color: var(--accent-color);">My Subscription</a>
+<a class="nav-link text-accent" href="subscribe.php" style="color: var(--accent-color);">Subscription</a>
 </li>
 <?php endif; ?>
 <li class="nav-item ms-lg-3">
